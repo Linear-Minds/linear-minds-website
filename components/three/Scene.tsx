@@ -3,7 +3,74 @@
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 
-const STAR_COUNT = 1200
+const P = 1500 // particle count
+
+function easeInOut(t: number): number {
+  t = Math.max(0, Math.min(1, t))
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+}
+
+// ── Build 4 deterministic formations ────────────────────────────────────────
+function buildFormations(count: number): Float32Array[] {
+
+  // 0 — Galaxy spiral disk  (Hero: universe of unsolved problems)
+  const f0 = new Float32Array(count * 3)
+  for (let i = 0; i < count; i++) {
+    const angle = i * 2.399963229          // golden angle
+    const r     = Math.sqrt(i / count) * 9
+    f0[i*3]     = Math.cos(angle) * r
+    f0[i*3 + 1] = Math.sin(angle * 0.25) * 1.6
+    f0[i*3 + 2] = Math.sin(angle) * r * 0.12
+  }
+
+  // 1 — Fibonacci sphere  (Vision: we see the whole world)
+  const f1 = new Float32Array(count * 3)
+  for (let i = 0; i < count; i++) {
+    const phi   = Math.acos(1 - 2 * (i + 0.5) / count)
+    const theta = Math.PI * (1 + Math.sqrt(5)) * i
+    const r     = 5.5
+    f1[i*3]     = r * Math.sin(phi) * Math.cos(theta)
+    f1[i*3 + 1] = r * Math.sin(phi) * Math.sin(theta)
+    f1[i*3 + 2] = r * Math.cos(phi)
+  }
+
+  // 2 — Double helix  (Mission: distilling complexity into structure)
+  const f2   = new Float32Array(count * 3)
+  const half = Math.floor(count / 2)
+  for (let i = 0; i < count; i++) {
+    const strand = i < half ? 0 : 1
+    const j      = strand === 0 ? i : i - half
+    const t2     = j / half
+    const angle2 = t2 * Math.PI * 8 + strand * Math.PI
+    f2[i*3]      = Math.cos(angle2) * 3.0
+    f2[i*3 + 1]  = t2 * 12 - 6
+    f2[i*3 + 2]  = Math.sin(angle2) * 3.0
+  }
+
+  // 3 — Phone / app grid  (What We Do: simple handheld solutions)
+  const f3   = new Float32Array(count * 3)
+  const cols = 27
+  const rows = Math.ceil(count / cols)
+  const W    = 5.2
+  const H    = 9.5
+  for (let i = 0; i < count; i++) {
+    const c    = i % cols
+    const r    = Math.floor(i / cols)
+    f3[i*3]     = (c / (cols - 1) - 0.5) * W
+    f3[i*3 + 1] = (r / (rows - 1) - 0.5) * H
+    f3[i*3 + 2] = Math.sin(c * 0.45) * Math.cos(r * 0.45) * 0.25
+  }
+
+  return [f0, f1, f2, f3]
+}
+
+// Camera position for each formation
+const CAM = [
+  { pos: new THREE.Vector3(0, 2, 15),  look: new THREE.Vector3(0, 0, 0) },  // galaxy: from above
+  { pos: new THREE.Vector3(0, 0, 13),  look: new THREE.Vector3(0, 0, 0) },  // sphere
+  { pos: new THREE.Vector3(5, 0, 11),  look: new THREE.Vector3(0, 0, 0) },  // helix: side view
+  { pos: new THREE.Vector3(0, 0, 14),  look: new THREE.Vector3(0, 0, 0) },  // phone: straight
+]
 
 export default function Scene({ className }: { className?: string }) {
   const mountRef = useRef<HTMLDivElement>(null)
@@ -21,70 +88,54 @@ export default function Scene({ className }: { className?: string }) {
     })
     mount.appendChild(renderer.domElement)
 
-    const scene = new THREE.Scene()
-    // Camera sits at origin looking down -Z
-    const camera = new THREE.PerspectiveCamera(75, mount.clientWidth / mount.clientHeight, 0.01, 80)
-    camera.position.set(0, 0, 0)
+    const scene  = new THREE.Scene()
+    const camera = new THREE.PerspectiveCamera(65, mount.clientWidth / mount.clientHeight, 0.1, 100)
+    camera.position.copy(CAM[0].pos)
+    camera.lookAt(CAM[0].look)
 
-    // ── Star field ────────────────────────────────────────────────────────────
-    // Each star: front tip (idx*6+0..2) and trail end (idx*6+3..5)
-    const linePositions = new Float32Array(STAR_COUNT * 6)
-    const lineColors    = new Float32Array(STAR_COUNT * 6)
-    // Per-star data
-    const starX    = new Float32Array(STAR_COUNT)
-    const starY    = new Float32Array(STAR_COUNT)
-    const starZ    = new Float32Array(STAR_COUNT)
-    const starSpd  = new Float32Array(STAR_COUNT) // speed multiplier
+    // ── Particles ─────────────────────────────────────────────────────────────
+    const formations = buildFormations(P)
+    const currentPos = new Float32Array(P * 3)
+    currentPos.set(formations[0])
 
-    // Color palette (mostly white/ice-blue, accent cyan + purple)
-    const palette = [
-      new THREE.Color(0xffffff),
-      new THREE.Color(0xddeeff),
-      new THREE.Color(0xaaccff),
+    // Per-particle fixed colors — cycle through brand palette
+    const cols  = [
       new THREE.Color('#00d4ff'),
       new THREE.Color('#00d4ff'),
       new THREE.Color('#8b5cf6'),
+      new THREE.Color('#3b82f6'),
+      new THREE.Color('#c8d8ff'),
+      new THREE.Color('#c8d8ff'),
     ]
-
-    const resetStar = (i: number, atFar = false) => {
-      // Cylindrical: radius 0.1–10, random angle, spread across Z
-      const r     = 0.1 + Math.sqrt(Math.random()) * 9.9
-      const theta = Math.random() * Math.PI * 2
-      starX[i]   = Math.cos(theta) * r
-      starY[i]   = Math.sin(theta) * r
-      starZ[i]   = atFar ? -(20 + Math.random() * 55) : (Math.random() - 0.5) * 70 - 10
-      starSpd[i] = 0.4 + Math.random() * 0.9
+    const colors = new Float32Array(P * 3)
+    for (let i = 0; i < P; i++) {
+      const c = cols[i % cols.length]
+      colors[i*3] = c.r; colors[i*3+1] = c.g; colors[i*3+2] = c.b
     }
 
-    for (let i = 0; i < STAR_COUNT; i++) {
-      resetStar(i, false)
-      const c = palette[Math.floor(Math.random() * palette.length)]
-      // Same color for both ends of the trail
-      lineColors[i*6]   = c.r; lineColors[i*6+1] = c.g; lineColors[i*6+2] = c.b
-      lineColors[i*6+3] = c.r * 0.3; lineColors[i*6+4] = c.g * 0.3; lineColors[i*6+5] = c.b * 0.3
-    }
-
-    const lineGeo  = new THREE.BufferGeometry()
-    const posAttr  = new THREE.BufferAttribute(linePositions, 3)
-    const colAttr  = new THREE.BufferAttribute(lineColors, 3)
+    const geo     = new THREE.BufferGeometry()
+    const posAttr = new THREE.BufferAttribute(currentPos, 3)
     posAttr.setUsage(THREE.DynamicDrawUsage)
-    lineGeo.setAttribute('position', posAttr)
-    lineGeo.setAttribute('color', colAttr)
+    geo.setAttribute('position', posAttr)
+    geo.setAttribute('color',    new THREE.BufferAttribute(colors, 3))
 
-    const lineMat = new THREE.LineBasicMaterial({
+    const mat = new THREE.PointsMaterial({
+      size: 0.09,
       vertexColors: true,
       transparent: true,
-      opacity: 0.85,
+      opacity: 0.88,
+      sizeAttenuation: true,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })
-    scene.add(new THREE.LineSegments(lineGeo, lineMat))
+    const points = new THREE.Points(geo, mat)
+    scene.add(points)
 
     // ── Input state ───────────────────────────────────────────────────────────
     let mx = 0, my = 0, cmx = 0, cmy = 0
     let scrollProg = 0, scrollTarget = 0
 
-    const onMouse = (e: MouseEvent) => {
+    const onMouse  = (e: MouseEvent) => {
       mx = (e.clientX / window.innerWidth  - 0.5) * 2
       my = (e.clientY / window.innerHeight - 0.5) * 2
     }
@@ -103,48 +154,79 @@ export default function Scene({ className }: { className?: string }) {
 
     // ── Render loop ───────────────────────────────────────────────────────────
     let raf: number
+    const clock   = new THREE.Clock()
+    const camPos  = new THREE.Vector3()
+    const camLook = new THREE.Vector3()
 
     const tick = () => {
       raf = requestAnimationFrame(tick)
+      const t = clock.getElapsedTime()
 
-      // Smooth lerp
-      scrollProg += (scrollTarget - scrollProg) * 0.055
-      cmx += (mx * 2.5 - cmx) * 0.025
-      cmy += (-my * 1.8 - cmy) * 0.025
-      camera.position.x = cmx * 0.6
-      camera.position.y = cmy * 0.6
-      camera.rotation.z = cmx * 0.015
+      // Smooth inputs
+      scrollProg += (scrollTarget - scrollProg) * 0.04
+      cmx        += (mx * 1.8 - cmx) * 0.024
+      cmy        += (-my * 1.3 - cmy) * 0.024
 
-      // Warp speed: 0.05 idle → 0.95 at full scroll
-      const warp      = 0.05 + scrollProg * 0.90
-      // Trail length grows with warp
-      const trailLen  = scrollProg * 1.2
+      // ── Determine formation blend ──────────────────────────────────────────
+      const s = scrollProg
+      let fromIdx = 0, toIdx = 0, blendT = 0
 
-      for (let i = 0; i < STAR_COUNT; i++) {
-        // Move star toward camera (+Z)
-        starZ[i] += warp * starSpd[i]
+      if      (s < 0.15) { fromIdx = 0; toIdx = 0; blendT = 0 }
+      else if (s < 0.35) { fromIdx = 0; toIdx = 1; blendT = easeInOut((s - 0.15) / 0.20) }
+      else if (s < 0.52) { fromIdx = 1; toIdx = 1; blendT = 0 }
+      else if (s < 0.68) { fromIdx = 1; toIdx = 2; blendT = easeInOut((s - 0.52) / 0.16) }
+      else if (s < 0.80) { fromIdx = 2; toIdx = 2; blendT = 0 }
+      else               { fromIdx = 2; toIdx = 3; blendT = easeInOut((s - 0.80) / 0.20) }
 
-        // Reset when it passes the camera
-        if (starZ[i] > 1.5) resetStar(i, true)
+      const fA = formations[fromIdx]
+      const fB = formations[toIdx]
 
-        const x = starX[i], y = starY[i], z = starZ[i]
-
-        // Trail points away from camera direction
-        // Direction from star toward center-axis (outward radially as it passes)
-        const dist = Math.sqrt(x*x + y*y) || 0.001
-        const trailX = x - (x / dist) * trailLen * 0.15
-        const trailY = y - (y / dist) * trailLen * 0.15
-        const trailZ = z - trailLen * starSpd[i]
-
-        // Front tip
-        linePositions[i*6]   = x; linePositions[i*6+1] = y; linePositions[i*6+2] = z
-        // Trail end
-        linePositions[i*6+3] = trailX; linePositions[i*6+4] = trailY; linePositions[i*6+5] = trailZ
+      // ── Lerp positions + subtle alive float ───────────────────────────────
+      const floatAmp = 0.07 * (1 - blendT * 0.7)  // float less during transitions
+      for (let i = 0; i < P; i++) {
+        const i3    = i * 3
+        const ph    = i * 0.055
+        const lx    = fA[i3]   + (fB[i3]   - fA[i3])   * blendT
+        const ly    = fA[i3+1] + (fB[i3+1] - fA[i3+1]) * blendT
+        const lz    = fA[i3+2] + (fB[i3+2] - fA[i3+2]) * blendT
+        currentPos[i3]   = lx + Math.sin(t * 0.38 + ph) * floatAmp
+        currentPos[i3+1] = ly + Math.cos(t * 0.32 + ph) * floatAmp
+        currentPos[i3+2] = lz + Math.sin(t * 0.28 + ph * 0.7) * floatAmp * 0.5
       }
       posAttr.needsUpdate = true
 
-      // Overall opacity: slightly brighter at warp
-      lineMat.opacity = 0.70 + scrollProg * 0.25
+      // ── Formation-specific rotation ────────────────────────────────────────
+      if (fromIdx === 0 && toIdx === 0) {
+        // Galaxy: slow Y spin, slight X tilt for depth
+        points.rotation.y = t * 0.07
+        points.rotation.x += (0.28 - points.rotation.x) * 0.03
+      } else if (fromIdx === 1 && toIdx === 1) {
+        // Sphere: slow gentle tumble all axes
+        points.rotation.y = t * 0.10
+        points.rotation.x = t * 0.035
+      } else if (fromIdx === 2 && toIdx === 2) {
+        // Helix: faster Y spin to show the spiral
+        points.rotation.y = t * 0.20
+        points.rotation.x += (0 - points.rotation.x) * 0.03
+      } else if (fromIdx === 3 || toIdx === 3) {
+        // Phone: face camera, gentle breathing tilt
+        points.rotation.y += (Math.sin(t * 0.18) * 0.12 - points.rotation.y) * 0.04
+        points.rotation.x += (Math.sin(t * 0.14) * 0.07 - points.rotation.x) * 0.04
+      } else {
+        // Transition: keep rotating smoothly
+        points.rotation.y += 0.003
+      }
+
+      // Particle size: smaller for dense phone grid, normal otherwise
+      mat.size = (toIdx === 3 || (fromIdx === 3)) ? 0.065 : 0.09
+
+      // ── Camera lerp between formation views ───────────────────────────────
+      camPos.lerpVectors(CAM[fromIdx].pos,  CAM[toIdx].pos,  blendT)
+      camLook.lerpVectors(CAM[fromIdx].look, CAM[toIdx].look, blendT)
+      camera.position.x = camPos.x + cmx
+      camera.position.y = camPos.y + cmy
+      camera.position.z = camPos.z
+      camera.lookAt(camLook.x, camLook.y + cmy * 0.3, camLook.z)
 
       renderer.render(scene, camera)
     }
@@ -156,7 +238,7 @@ export default function Scene({ className }: { className?: string }) {
       window.removeEventListener('mousemove', onMouse)
       window.removeEventListener('scroll',    onScroll)
       window.removeEventListener('resize',    onResize)
-      lineGeo.dispose(); lineMat.dispose()
+      geo.dispose(); mat.dispose()
       renderer.dispose()
       if (mount.contains(renderer.domElement)) mount.removeChild(renderer.domElement)
     }
