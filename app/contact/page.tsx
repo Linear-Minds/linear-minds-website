@@ -82,7 +82,7 @@ export default function ContactPage() {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.5 }}
-      className="relative min-h-screen pt-24 pb-20"
+      className="relative min-h-screen pt-24 pb-20 hero-bg"
     >
       <LaserLines />
 

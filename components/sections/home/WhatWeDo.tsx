@@ -34,7 +34,7 @@ const STEPS = [
 
 export function WhatWeDo() {
   return (
-    <section className="relative py-24 lg:py-32 px-6">
+    <section className="relative py-24 lg:py-32 px-6 section-bg-cyan">
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="max-w-2xl mb-16">

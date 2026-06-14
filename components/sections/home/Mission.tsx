@@ -24,7 +24,7 @@ const PILLARS = [
 
 export function Mission() {
   return (
-    <section className="relative py-24 lg:py-32 px-6">
+    <section className="relative py-24 lg:py-32 px-6 section-bg-purple">
       {/* Section glow */}
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_50%_40%_at_50%_50%,rgba(139,92,246,0.05),transparent_70%)] pointer-events-none" />
 

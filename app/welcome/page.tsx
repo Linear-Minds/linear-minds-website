@@ -11,7 +11,7 @@ export default function WelcomePage() {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.5 }}
-      className="relative min-h-screen pt-24 pb-20 px-6"
+      className="relative min-h-screen pt-24 pb-20 px-6 hero-bg"
     >
       <LaserLines />
 

@@ -3,209 +3,162 @@
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 
-interface ShapeDef {
-  pos: [number, number, number]
-  color: string
-  size: number
-  type: 'ico' | 'octa' | 'torus' | 'box'
-}
+const STAR_COUNT = 1200
 
-const SHAPE_DEFS: ShapeDef[] = [
-  // Pushed further back (more -Z) and spread wider (larger |X|, |Y|)
-  // so they appear at the screen edges, not overlapping center content
-  { pos: [-8,  3, -13], color: '#00d4ff', size: 1.0, type: 'ico'  },
-  { pos: [ 9, -3, -15], color: '#8b5cf6', size: 1.3, type: 'ico'  },
-  { pos: [-10, -4, -17], color: '#00d4ff', size: 0.7, type: 'octa' },
-  { pos: [ 10,  4, -14], color: '#8b5cf6', size: 0.9, type: 'octa' },
-  { pos: [  4,  7, -19], color: '#00d4ff', size: 1.7, type: 'ico'  },
-  { pos: [ -5, -8, -16], color: '#8b5cf6', size: 0.8, type: 'torus'},
-  { pos: [  1, -6, -22], color: '#00d4ff', size: 2.0, type: 'ico'  },
-  { pos: [-13,  2, -18], color: '#8b5cf6', size: 1.0, type: 'box'  },
-]
-
-function makeGeometry(def: ShapeDef): THREE.BufferGeometry {
-  switch (def.type) {
-    case 'octa': return new THREE.OctahedronGeometry(def.size, 0)
-    case 'torus': return new THREE.TorusGeometry(def.size, def.size * 0.3, 6, 8)
-    case 'box': return new THREE.BoxGeometry(def.size, def.size, def.size)
-    default: return new THREE.IcosahedronGeometry(def.size, 0)
-  }
-}
-
-interface SceneProps {
-  className?: string
-}
-
-export default function Scene({ className }: SceneProps) {
+export default function Scene({ className }: { className?: string }) {
   const mountRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const mount = mountRef.current
     if (!mount) return
 
-    // ── Renderer ──────────────────────────────────────────────────────────
+    // ── Renderer ──────────────────────────────────────────────────────────────
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     renderer.setSize(mount.clientWidth, mount.clientHeight)
-    renderer.toneMapping = THREE.ACESFilmicToneMapping
-    renderer.toneMappingExposure = 1.2
     Object.assign(renderer.domElement.style, {
-      position: 'absolute',
-      inset: '0',
-      width: '100%',
-      height: '100%',
+      position: 'absolute', inset: '0', width: '100%', height: '100%',
     })
     mount.appendChild(renderer.domElement)
 
-    // ── Scene & Camera ────────────────────────────────────────────────────
     const scene = new THREE.Scene()
-    const camera = new THREE.PerspectiveCamera(
-      60,
-      mount.clientWidth / mount.clientHeight,
-      0.1,
-      100
-    )
-    camera.position.z = 8
+    // Camera sits at origin looking down -Z
+    const camera = new THREE.PerspectiveCamera(75, mount.clientWidth / mount.clientHeight, 0.01, 80)
+    camera.position.set(0, 0, 0)
 
-    // ── Lights ────────────────────────────────────────────────────────────
-    scene.add(new THREE.AmbientLight(0xffffff, 0.04))
-    const cyanLight = new THREE.PointLight(0x00d4ff, 3, 30)
-    cyanLight.position.set(8, 8, 4)
-    scene.add(cyanLight)
-    const purpleLight = new THREE.PointLight(0x8b5cf6, 2, 25)
-    purpleLight.position.set(-8, -4, -4)
-    scene.add(purpleLight)
-    const fillLight = new THREE.PointLight(0xffffff, 0.3, 15)
-    fillLight.position.set(0, 0, 5)
-    scene.add(fillLight)
+    // ── Star field ────────────────────────────────────────────────────────────
+    // Each star: front tip (idx*6+0..2) and trail end (idx*6+3..5)
+    const linePositions = new Float32Array(STAR_COUNT * 6)
+    const lineColors    = new Float32Array(STAR_COUNT * 6)
+    // Per-star data
+    const starX    = new Float32Array(STAR_COUNT)
+    const starY    = new Float32Array(STAR_COUNT)
+    const starZ    = new Float32Array(STAR_COUNT)
+    const starSpd  = new Float32Array(STAR_COUNT) // speed multiplier
 
-    // ── Floating wireframe shapes ─────────────────────────────────────────
-    const shapes: THREE.Mesh[] = []
-    const floatOffsets: number[] = []
+    // Color palette (mostly white/ice-blue, accent cyan + purple)
+    const palette = [
+      new THREE.Color(0xffffff),
+      new THREE.Color(0xddeeff),
+      new THREE.Color(0xaaccff),
+      new THREE.Color('#00d4ff'),
+      new THREE.Color('#00d4ff'),
+      new THREE.Color('#8b5cf6'),
+    ]
 
-    SHAPE_DEFS.forEach((def, i) => {
-      const geo = makeGeometry(def)
-      const mat = new THREE.MeshStandardMaterial({
-        color: new THREE.Color(def.color),
-        wireframe: true,
-        emissive: new THREE.Color(def.color),
-        emissiveIntensity: 0.4,
-        transparent: true,
-        opacity: 0.35,
-      })
-      const mesh = new THREE.Mesh(geo, mat)
-      mesh.position.set(...def.pos)
-      scene.add(mesh)
-      shapes.push(mesh)
-      floatOffsets.push(i * 0.8) // phase offset for floating
-    })
-
-    // ── Particle cloud ────────────────────────────────────────────────────
-    const PARTICLE_COUNT = 400
-    const pPositions = new Float32Array(PARTICLE_COUNT * 3)
-    const pColors = new Float32Array(PARTICLE_COUNT * 3)
-    const cyan = new THREE.Color('#00d4ff')
-    const purple = new THREE.Color('#8b5cf6')
-
-    for (let i = 0; i < PARTICLE_COUNT; i++) {
-      const i3 = i * 3
-      pPositions[i3] = (Math.random() - 0.5) * 40
-      pPositions[i3 + 1] = (Math.random() - 0.5) * 30
-      pPositions[i3 + 2] = Math.random() * -25 - 2
-      const c = cyan.clone().lerp(purple, Math.random())
-      pColors[i3] = c.r
-      pColors[i3 + 1] = c.g
-      pColors[i3 + 2] = c.b
+    const resetStar = (i: number, atFar = false) => {
+      // Cylindrical: radius 0.1–10, random angle, spread across Z
+      const r     = 0.1 + Math.sqrt(Math.random()) * 9.9
+      const theta = Math.random() * Math.PI * 2
+      starX[i]   = Math.cos(theta) * r
+      starY[i]   = Math.sin(theta) * r
+      starZ[i]   = atFar ? -(20 + Math.random() * 55) : (Math.random() - 0.5) * 70 - 10
+      starSpd[i] = 0.4 + Math.random() * 0.9
     }
 
-    const particleGeo = new THREE.BufferGeometry()
-    particleGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3))
-    particleGeo.setAttribute('color', new THREE.BufferAttribute(pColors, 3))
-    const particleMat = new THREE.PointsMaterial({
-      size: 0.04,
+    for (let i = 0; i < STAR_COUNT; i++) {
+      resetStar(i, false)
+      const c = palette[Math.floor(Math.random() * palette.length)]
+      // Same color for both ends of the trail
+      lineColors[i*6]   = c.r; lineColors[i*6+1] = c.g; lineColors[i*6+2] = c.b
+      lineColors[i*6+3] = c.r * 0.3; lineColors[i*6+4] = c.g * 0.3; lineColors[i*6+5] = c.b * 0.3
+    }
+
+    const lineGeo  = new THREE.BufferGeometry()
+    const posAttr  = new THREE.BufferAttribute(linePositions, 3)
+    const colAttr  = new THREE.BufferAttribute(lineColors, 3)
+    posAttr.setUsage(THREE.DynamicDrawUsage)
+    lineGeo.setAttribute('position', posAttr)
+    lineGeo.setAttribute('color', colAttr)
+
+    const lineMat = new THREE.LineBasicMaterial({
       vertexColors: true,
       transparent: true,
-      opacity: 0.35,
-      sizeAttenuation: true,
+      opacity: 0.85,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })
-    const particles = new THREE.Points(particleGeo, particleMat)
-    scene.add(particles)
+    scene.add(new THREE.LineSegments(lineGeo, lineMat))
 
-    // ── Mouse parallax (smooth lerp via ref values) ───────────────────────
-    let mouseX = 0
-    let mouseY = 0
-    let camX = 0
-    let camY = 0
+    // ── Input state ───────────────────────────────────────────────────────────
+    let mx = 0, my = 0, cmx = 0, cmy = 0
+    let scrollProg = 0, scrollTarget = 0
 
-    const handleMouseMove = (e: MouseEvent) => {
-      mouseX = (e.clientX / window.innerWidth - 0.5) * 2
-      mouseY = (e.clientY / window.innerHeight - 0.5) * 2
+    const onMouse = (e: MouseEvent) => {
+      mx = (e.clientX / window.innerWidth  - 0.5) * 2
+      my = (e.clientY / window.innerHeight - 0.5) * 2
     }
-    window.addEventListener('mousemove', handleMouseMove, { passive: true })
-
-    // ── Resize handler ────────────────────────────────────────────────────
-    const handleResize = () => {
-      const w = mount.clientWidth
-      const h = mount.clientHeight
-      camera.aspect = w / h
+    const onScroll = () => {
+      const max = document.body.scrollHeight - window.innerHeight
+      scrollTarget = max > 0 ? window.scrollY / max : 0
+    }
+    const onResize = () => {
+      camera.aspect = mount.clientWidth / mount.clientHeight
       camera.updateProjectionMatrix()
-      renderer.setSize(w, h)
+      renderer.setSize(mount.clientWidth, mount.clientHeight)
     }
-    window.addEventListener('resize', handleResize)
+    window.addEventListener('mousemove', onMouse,  { passive: true })
+    window.addEventListener('scroll',    onScroll,  { passive: true })
+    window.addEventListener('resize',    onResize)
 
-    // ── Animation loop ────────────────────────────────────────────────────
-    let animId: number
-    const clock = new THREE.Clock()
+    // ── Render loop ───────────────────────────────────────────────────────────
+    let raf: number
 
-    const animate = () => {
-      animId = requestAnimationFrame(animate)
-      const t = clock.getElapsedTime()
+    const tick = () => {
+      raf = requestAnimationFrame(tick)
 
-      // Smooth camera follow
-      camX += (mouseX * 1.5 - camX) * 0.03
-      camY += (-mouseY * 0.8 - camY) * 0.03
-      camera.position.x = camX
-      camera.position.y = camY
-      camera.lookAt(0, 0, 0)
+      // Smooth lerp
+      scrollProg += (scrollTarget - scrollProg) * 0.055
+      cmx += (mx * 2.5 - cmx) * 0.025
+      cmy += (-my * 1.8 - cmy) * 0.025
+      camera.position.x = cmx * 0.6
+      camera.position.y = cmy * 0.6
+      camera.rotation.z = cmx * 0.015
 
-      // Rotate and float each shape
-      shapes.forEach((mesh, i) => {
-        const spd = 0.3 + i * 0.07
-        mesh.rotation.x = t * spd * 0.3
-        mesh.rotation.y = t * spd * 0.5
-        mesh.rotation.z = t * spd * 0.1
-        // Floating Y-bob
-        const base = SHAPE_DEFS[i].pos[1]
-        mesh.position.y = base + Math.sin(t * 0.6 + floatOffsets[i]) * 0.3
-      })
+      // Warp speed: 0.05 idle → 0.95 at full scroll
+      const warp      = 0.05 + scrollProg * 0.90
+      // Trail length grows with warp
+      const trailLen  = scrollProg * 1.2
 
-      // Drift particles
-      particles.rotation.y = t * 0.02
-      particles.rotation.x = Math.sin(t * 0.01) * 0.05
+      for (let i = 0; i < STAR_COUNT; i++) {
+        // Move star toward camera (+Z)
+        starZ[i] += warp * starSpd[i]
+
+        // Reset when it passes the camera
+        if (starZ[i] > 1.5) resetStar(i, true)
+
+        const x = starX[i], y = starY[i], z = starZ[i]
+
+        // Trail points away from camera direction
+        // Direction from star toward center-axis (outward radially as it passes)
+        const dist = Math.sqrt(x*x + y*y) || 0.001
+        const trailX = x - (x / dist) * trailLen * 0.15
+        const trailY = y - (y / dist) * trailLen * 0.15
+        const trailZ = z - trailLen * starSpd[i]
+
+        // Front tip
+        linePositions[i*6]   = x; linePositions[i*6+1] = y; linePositions[i*6+2] = z
+        // Trail end
+        linePositions[i*6+3] = trailX; linePositions[i*6+4] = trailY; linePositions[i*6+5] = trailZ
+      }
+      posAttr.needsUpdate = true
+
+      // Overall opacity: slightly brighter at warp
+      lineMat.opacity = 0.70 + scrollProg * 0.25
 
       renderer.render(scene, camera)
     }
-    animate()
+    tick()
 
-    // ── Cleanup ───────────────────────────────────────────────────────────
+    // ── Cleanup ───────────────────────────────────────────────────────────────
     return () => {
-      cancelAnimationFrame(animId)
-      window.removeEventListener('mousemove', handleMouseMove)
-      window.removeEventListener('resize', handleResize)
-
-      shapes.forEach((mesh) => {
-        mesh.geometry.dispose()
-        ;(mesh.material as THREE.Material).dispose()
-      })
-      particleGeo.dispose()
-      particleMat.dispose()
+      cancelAnimationFrame(raf)
+      window.removeEventListener('mousemove', onMouse)
+      window.removeEventListener('scroll',    onScroll)
+      window.removeEventListener('resize',    onResize)
+      lineGeo.dispose(); lineMat.dispose()
       renderer.dispose()
-
-      if (mount.contains(renderer.domElement)) {
-        mount.removeChild(renderer.domElement)
-      }
+      if (mount.contains(renderer.domElement)) mount.removeChild(renderer.domElement)
     }
   }, [])
 

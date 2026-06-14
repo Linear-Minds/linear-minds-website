@@ -7,9 +7,9 @@ import { Label } from '@/components/ui/AnimatedText'
 
 export function Vision() {
   return (
-    <section id="vision" className="relative py-24 lg:py-32 px-6">
+    <section id="vision" className="relative py-24 lg:py-32 px-6 section-bg-cyan">
       {/* Section glow */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_40%_at_50%_50%,rgba(0,212,255,0.04),transparent_70%)] pointer-events-none" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_40%_at_50%_50%,rgba(0,212,255,0.07),transparent_70%)] pointer-events-none" />
 
       <div className="max-w-7xl mx-auto">
         <div className="grid lg:grid-cols-2 gap-12 lg:gap-20 items-center">
