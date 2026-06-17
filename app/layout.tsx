@@ -25,7 +25,16 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Linear Minds — Complexity, Compressed.',
     description: 'Inspiring a generation of young minds to pursue their goals with a relentless, laser-focused mindset.',
+    url: 'https://linearminds.in',
+    siteName: 'Linear Minds',
     type: 'website',
+  },
+  metadataBase: new URL('https://linearminds.in'),
+  // Replace the value below with the code from Google Search Console → "HTML tag" method
+  // It looks like: <meta name="google-site-verification" content="XXXXXX" />
+  // Copy only the content="XXXXXX" part here
+  verification: {
+    google: 'REPLACE_WITH_YOUR_GOOGLE_VERIFICATION_CODE',
   },
 }
 
