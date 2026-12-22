@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<!--
+  Netlify Forms registration file. Do not delete.
+  Netlify scans static HTML at deploy time to discover forms; the Next.js
+  pages render forms client-side, so they are declared here and the React
+  forms POST to this path (see lib/netlifyForms.ts).
+  Every field the React form sends must also exist here, or Netlify drops it.
+-->
+<html lang="en">
+  <head><meta charset="utf-8" /><meta name="robots" content="noindex" /><title>Forms</title></head>
+  <body>
+    <form name="problem" data-netlify="true" netlify-honeypot="bot-field" hidden>
+      <input type="hidden" name="form-name" value="problem" />
+      <input name="bot-field" />
+      <input name="name" />
+      <input name="contact" />
+      <textarea name="problem"></textarea>
+      <textarea name="affected"></textarea>
+      <textarea name="currentSolution"></textarea>
+      <input name="wouldUseApp" />
+    </form>
+
+    <form name="contact" data-netlify="true" netlify-honeypot="bot-field" hidden>
+      <input type="hidden" name="form-name" value="contact" />
+      <input name="bot-field" />
+      <input name="name" />
+      <input name="topic" />
+      <input type="email" name="email" />
+      <textarea name="message"></textarea>
+    </form>
+  </body>
+</html>

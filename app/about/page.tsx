@@ -1,287 +1,149 @@
-'use client'
+import type { Metadata } from 'next'
+import { PageHeader } from '@/components/ui/PageHeader'
+import { Button, Arrow } from '@/components/ui/Button'
 
-import { motion } from 'framer-motion'
-import { GlassCard } from '@/components/ui/GlassCard'
-import { SectionReveal } from '@/components/ui/SectionReveal'
-import { Label } from '@/components/ui/AnimatedText'
-import { LaserLines } from '@/components/ui/LaserLines'
-import { Button } from '@/components/ui/Button'
+export const metadata: Metadata = {
+  title: 'About — Linear Minds',
+  description:
+    'Linear Minds is a youth-led team in India distilling complex applications into simple, everyday, handheld solutions.',
+}
 
-const MINDSET_TRAITS = [
+const FACTS = [
+  ['Team', 'Youth-led, based in India'],
+  ['Focus', 'Simple mobile apps'],
+  ['Approach', 'Problem-first, always'],
+  ['Slogan', 'Driven to simplify'],
+]
+
+const WHY = [
   {
-    icon: '🎯',
-    title: 'Relentless',
-    description: 'We don\'t stop until the problem is solved. Every obstacle is data, not defeat.',
-    color: '#00d4ff',
+    title: 'The problem with tech',
+    body: 'Most digital tools are built by large teams optimising for more: more features, more friction, more confusion. Nobody asks whether the user needed any of it.',
   },
   {
-    icon: '🔬',
-    title: 'Laser-Focused',
-    description: 'We do one thing: simplify. We don\'t chase every trend. We stay locked in on what matters.',
-    color: '#8b5cf6',
+    title: 'What we noticed',
+    body: 'The problems that hurt people most are rarely unsolvable. They’re just unsimplified. One focused mobile app can change someone’s day, every day.',
   },
   {
-    icon: '✂️',
-    title: 'Simple',
-    description: 'Complexity is a bug, not a feature. The best solution is always the simplest one.',
-    color: '#00d4ff',
-  },
-  {
-    icon: '⚙️',
-    title: 'Useful',
-    description: 'Every product we build must solve a real problem for real people. No vanity projects.',
-    color: '#8b5cf6',
+    title: 'Our answer',
+    body: 'Start with the problem, not the product. Talk to the people who live it, understand their day, and build the simplest possible fix. Then do it again.',
   },
 ]
 
-const WHAT_WE_BUILD = [
-  { emoji: '📱', title: 'Mobile-first Apps', description: 'Solutions designed for the phone, not shrunk down from desktop.' },
-  { emoji: '🧩', title: 'Simple Interfaces', description: 'So intuitive, there\'s no manual needed.' },
-  { emoji: '⚡', title: 'Fast Solutions', description: 'From idea to product, we move with urgency.' },
-  { emoji: '🌐', title: 'Real-world Impact', description: 'Apps built from actual problems shared by real people like you.' },
+const BUILD = [
+  ['Mobile-first apps', 'Designed for the phone, not shrunk down from a desktop.'],
+  ['Simple interfaces', 'So clear that nobody needs a manual.'],
+  ['Fast delivery', 'From idea to product, we move with urgency.'],
+  ['Real-world problems', 'Built from problems real people actually face.'],
+]
+
+const PRINCIPLES = [
+  ['Relentless', 'We don’t stop until the problem is solved. Every obstacle is data, not defeat.'],
+  ['Laser-focused', 'We do one thing: simplify. We don’t chase every trend; we stay locked on what matters.'],
+  ['Simple', 'Complexity is a bug, not a feature. The best solution is the simplest one.'],
+  ['Useful', 'Every product must solve a real problem for real people. No vanity projects.'],
 ]
 
 export default function AboutPage() {
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.5 }}
-      className="relative min-h-screen pt-24 pb-20 hero-bg"
-    >
-      <LaserLines />
-
-      {/* Hero */}
-      <section className="relative px-6 py-16 lg:py-24 text-center">
-        <div className="max-w-4xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-          >
-            <Label className="mb-6">About Us</Label>
-          </motion.div>
-
-          <motion.h1
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
-            className="font-heading font-bold leading-[1.05] tracking-tight mb-6"
-            style={{ fontSize: 'clamp(2.5rem, 7vw, 5.5rem)' }}
-          >
-            <span className="text-white">Young minds.</span>
-            <br />
-            <span className="gradient-text">Relentless drive.</span>
-          </motion.h1>
-
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.4 }}
-            className="text-[#94a3b8] text-lg md:text-xl leading-relaxed max-w-2xl mx-auto"
-          >
-            Linear Minds is a team of young, ambitious builders on a mission to simplify the
-            digital world — one problem at a time.
-          </motion.p>
-        </div>
-      </section>
-
-      <div className="max-w-7xl mx-auto px-6">
-        <div className="h-px bg-gradient-to-r from-transparent via-[rgba(0,212,255,0.2)] to-transparent mb-16" />
-      </div>
-
-      {/* Who We Are */}
-      <section className="px-6 py-16 max-w-7xl mx-auto">
-        <div className="grid lg:grid-cols-2 gap-12 lg:gap-20 items-center">
-          <div>
-            <SectionReveal>
-              <Label className="mb-6">Who We Are</Label>
-            </SectionReveal>
-            <SectionReveal delay={0.1}>
-              <h2 className="font-heading font-bold text-3xl md:text-4xl lg:text-5xl leading-tight tracking-tight text-white mb-6">
-                A youth-led team with a <span className="gradient-text">relentless mindset.</span>
-              </h2>
-            </SectionReveal>
-            <SectionReveal delay={0.2}>
-              <p className="text-[#94a3b8] text-lg leading-relaxed mb-4">
-                We are youngsters who got tired of complicated tools, clunky apps, and
-                over-engineered solutions to simple problems. So we decided to fix it.
-              </p>
-            </SectionReveal>
-            <SectionReveal delay={0.3}>
-              <p className="text-[#64748b] leading-relaxed">
-                Linear Minds is built on the belief that the best innovations come from people
-                who live the problem — not just study it. We are that generation. We build
-                for ourselves, and for everyone like us.
-              </p>
-            </SectionReveal>
-          </div>
-
-          {/* Stats panel */}
-          <div className="relative">
-            <div className="absolute -inset-8 bg-[radial-gradient(ellipse_at_center,rgba(0,212,255,0.04),transparent_70%)] pointer-events-none rounded-3xl" />
-            <GlassCard padding="lg" glow="cyan" className="relative">
-              <div className="space-y-6">
-                {[
-                  { label: 'Founded by', value: 'Young Innovators' },
-                  { label: 'Focus', value: 'Mobile Simplification' },
-                  { label: 'Approach', value: 'Problem-first, always' },
-                  { label: 'Slogan', value: 'Driven to Simplify' },
-                ].map((item, i) => (
-                  <motion.div
-                    key={i}
-                    initial={{ opacity: 0, x: -20 }}
-                    whileInView={{ opacity: 1, x: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: 0.3 + i * 0.1 }}
-                    className="flex justify-between items-center pb-4 border-b border-[rgba(255,255,255,0.06)] last:border-0 last:pb-0"
-                  >
-                    <span className="text-[#64748b] text-sm">{item.label}</span>
-                    <span className="text-white font-medium text-sm">{item.value}</span>
-                  </motion.div>
-                ))}
+    <>
+      <section className="mx-auto max-w-page px-5 pb-20 pt-14 md:px-8 md:pb-24 md:pt-20">
+        <div className="grid gap-12 lg:grid-cols-[1.4fr_1fr] lg:items-end lg:gap-20">
+          <PageHeader
+            title="Young minds. Relentless drive."
+            intro="Linear Minds is a team of young builders on a mission to simplify the digital world, one problem at a time."
+          />
+          <dl className="divide-y divide-line rounded-2xl border border-line bg-canvas-subtle px-6">
+            {FACTS.map(([k, v]) => (
+              <div key={k} className="flex items-baseline justify-between gap-6 py-4">
+                <dt className="text-[0.88rem] text-fg-muted">{k}</dt>
+                <dd className="text-right text-[0.95rem] font-medium">{v}</dd>
               </div>
-            </GlassCard>
-          </div>
+            ))}
+          </dl>
+        </div>
+        <div className="mt-14 grid gap-6 border-t border-line pt-10 text-[1.05rem] leading-relaxed text-fg-soft md:grid-cols-2 md:gap-12">
+          <p>
+            We got tired of complicated tools, clunky apps and over-engineered answers to simple
+            problems. So we decided to fix them.
+          </p>
+          <p>
+            We believe the best innovations come from people who live the problem, not just study
+            it. We are that generation. We build for ourselves, and for everyone like us.
+          </p>
         </div>
       </section>
 
-      <div className="max-w-7xl mx-auto px-6">
-        <div className="h-px bg-gradient-to-r from-transparent via-[rgba(139,92,246,0.2)] to-transparent my-4" />
-      </div>
-
-      {/* What We Build */}
-      <section className="px-6 py-16 max-w-7xl mx-auto">
-        <div className="text-center max-w-2xl mx-auto mb-12">
-          <SectionReveal>
-            <Label className="mb-6">What We Build</Label>
-          </SectionReveal>
-          <SectionReveal delay={0.1}>
-            <h2 className="font-heading font-bold text-3xl md:text-4xl lg:text-5xl leading-tight tracking-tight text-white mb-4">
-              Simple tools for a <span className="gradient-text-reverse">complex world.</span>
-            </h2>
-          </SectionReveal>
+      <section aria-labelledby="mission-h" className="border-y border-line bg-canvas-subtle">
+        <div className="mx-auto max-w-page px-5 py-20 md:px-8 md:py-24">
+          <h2 id="mission-h" className="text-[0.95rem] font-medium text-brand">Our mission</h2>
+          <p className="h-section mt-4 max-w-[22ch] text-[clamp(1.9rem,4.4vw,3.25rem)]">
+            Distilling complex applications into simple, everyday, handheld solutions.
+          </p>
         </div>
+      </section>
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {WHAT_WE_BUILD.map((item, i) => (
-            <GlassCard key={i} delay={0.1 + i * 0.1} glow={i % 2 === 0 ? 'cyan' : 'purple'} padding="md">
-              <div className="text-3xl mb-4">{item.emoji}</div>
-              <h3 className="font-heading font-semibold text-white text-lg mb-2">{item.title}</h3>
-              <p className="text-[#64748b] text-sm leading-relaxed">{item.description}</p>
-            </GlassCard>
+      <section aria-labelledby="why-h" className="mx-auto max-w-page px-5 py-20 md:px-8 md:py-28">
+        <h2 id="why-h" className="h-section max-w-[18ch] text-[clamp(2rem,4vw,3rem)]">
+          Because the world deserves simpler tools.
+        </h2>
+        <div className="mt-12 grid gap-10 md:grid-cols-3 md:gap-12">
+          {WHY.map((w) => (
+            <div key={w.title} className="border-t border-line pt-6">
+              <h3 className="text-[1.1rem] font-semibold tracking-[-0.015em]">{w.title}</h3>
+              <p className="mt-3 leading-relaxed text-fg-muted">{w.body}</p>
+            </div>
           ))}
         </div>
       </section>
 
-      <div className="max-w-7xl mx-auto px-6">
-        <div className="h-px bg-gradient-to-r from-transparent via-[rgba(0,212,255,0.15)] to-transparent my-4" />
-      </div>
+      <section aria-labelledby="build-h" className="border-t border-line">
+        <div className="mx-auto grid max-w-page gap-10 px-5 py-20 md:px-8 md:py-28 lg:grid-cols-[1fr_1.4fr] lg:gap-20">
+          <h2 id="build-h" className="h-section max-w-[12ch] text-[clamp(2rem,4vw,3rem)]">What we build.</h2>
+          <dl className="divide-y divide-line border-y border-line">
+            {BUILD.map(([k, v]) => (
+              <div key={k} className="grid gap-1 py-5 sm:grid-cols-[13rem_1fr] sm:gap-8">
+                <dt className="font-semibold tracking-[-0.01em]">{k}</dt>
+                <dd className="text-fg-muted">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
 
-      {/* Why We Exist */}
-      <section className="px-6 py-16 max-w-5xl mx-auto text-center">
-        <SectionReveal>
-          <Label className="mb-6">Why We Exist</Label>
-        </SectionReveal>
-        <SectionReveal delay={0.1}>
-          <h2 className="font-heading font-bold text-3xl md:text-4xl lg:text-5xl leading-tight tracking-tight text-white mb-8">
-            Because the world deserves <span className="gradient-text">better tools.</span>
+      <section aria-labelledby="pr-h" className="border-t border-line">
+        <div className="mx-auto max-w-page px-5 py-20 md:px-8 md:py-28">
+          <h2 id="pr-h" className="h-section max-w-[18ch] text-[clamp(2rem,4vw,3rem)]">Four principles. Zero compromise.</h2>
+          <dl className="mt-12 grid overflow-hidden rounded-2xl border border-line sm:grid-cols-2">
+            {PRINCIPLES.map(([t, d], i) => (
+              <div
+                key={t}
+                className={[
+                  'p-8',
+                  i > 0 ? 'border-t border-line' : '',
+                  i === 1 ? 'sm:border-l sm:border-t-0' : '',
+                  i === 3 ? 'sm:border-l' : '',
+                ].join(' ')}
+              >
+                <dt className="text-[1.15rem] font-semibold tracking-[-0.015em]">{t}</dt>
+                <dd className="mt-2 leading-relaxed text-fg-muted">{d}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      <section aria-labelledby="next-h" className="border-t border-line bg-canvas-subtle">
+        <div className="mx-auto flex max-w-page flex-col gap-8 px-5 py-20 md:flex-row md:items-center md:justify-between md:px-8">
+          <h2 id="next-h" className="h-section max-w-[18ch] text-[clamp(1.8rem,3.6vw,2.6rem)]">
+            Believe in simple? Work with us.
           </h2>
-        </SectionReveal>
-        <div className="grid md:grid-cols-3 gap-8 text-left mt-12">
-          {[
-            {
-              heading: 'The Problem with Tech',
-              body: 'Most digital tools today are built by large teams optimizing for complexity — more features, more friction, more confusion. Nobody asks if the user actually needed all that.',
-            },
-            {
-              heading: 'Our Observation',
-              body: 'The problems that hurt real people the most are rarely unsolvable — they\'re just unsimplified. A focused, well-built mobile app can change someone\'s day, every single day.',
-            },
-            {
-              heading: 'Our Answer',
-              body: 'We start with the problem, not the product. We talk to real people, understand their lives, and build the simplest possible solution. Then we do it again.',
-            },
-          ].map((item, i) => (
-            <SectionReveal key={i} delay={0.15 + i * 0.1}>
-              <div className="space-y-3">
-                <div className="w-8 h-px bg-[#00d4ff] mb-4" />
-                <h3 className="font-heading font-semibold text-white text-lg">{item.heading}</h3>
-                <p className="text-[#64748b] leading-relaxed text-sm">{item.body}</p>
-              </div>
-            </SectionReveal>
-          ))}
-        </div>
-      </section>
-
-      <div className="max-w-7xl mx-auto px-6">
-        <div className="h-px bg-gradient-to-r from-transparent via-[rgba(139,92,246,0.2)] to-transparent my-4" />
-      </div>
-
-      {/* Our Mindset */}
-      <section className="px-6 py-16 max-w-7xl mx-auto">
-        <div className="text-center max-w-2xl mx-auto mb-14">
-          <SectionReveal>
-            <Label className="mb-6">Our Mindset</Label>
-          </SectionReveal>
-          <SectionReveal delay={0.1}>
-            <h2 className="font-heading font-bold text-3xl md:text-4xl lg:text-5xl leading-tight tracking-tight text-white">
-              Four principles. <span className="gradient-text">Zero compromise.</span>
-            </h2>
-          </SectionReveal>
-        </div>
-
-        <div className="grid sm:grid-cols-2 gap-6">
-          {MINDSET_TRAITS.map((trait, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-60px' }}
-              transition={{ duration: 0.6, delay: i * 0.12 }}
-              whileHover={{ scale: 1.02, transition: { duration: 0.25 } }}
-              className="glass rounded-2xl p-8 border border-[rgba(255,255,255,0.08)] hover:border-[rgba(0,212,255,0.2)] transition-all duration-300 group cursor-default"
-            >
-              <div className="flex items-start gap-5">
-                <div
-                  className="w-14 h-14 rounded-xl flex items-center justify-center text-2xl flex-shrink-0 border"
-                  style={{
-                    borderColor: `${trait.color}30`,
-                    background: `${trait.color}10`,
-                    boxShadow: `0 0 20px ${trait.color}15`,
-                  }}
-                >
-                  {trait.icon}
-                </div>
-                <div>
-                  <h3
-                    className="font-heading font-bold text-2xl mb-2 transition-colors duration-300"
-                    style={{ color: trait.color }}
-                  >
-                    {trait.title}
-                  </h3>
-                  <p className="text-[#64748b] leading-relaxed">{trait.description}</p>
-                </div>
-              </div>
-            </motion.div>
-          ))}
-        </div>
-      </section>
-
-      {/* Bottom CTA */}
-      <section className="px-6 py-16 text-center">
-        <SectionReveal>
-          <p className="text-[#64748b] text-sm uppercase tracking-widest mb-4">Believe in simplicity?</p>
-          <h3 className="font-heading font-bold text-2xl md:text-3xl text-white mb-8">
-            Help us build solutions that actually{' '}
-            <span className="gradient-text">matter.</span>
-          </h3>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Button href="/welcome" size="lg">Share a Problem</Button>
-            <Button href="/contact" variant="outline" size="lg">Get in Touch</Button>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Button href="/welcome" size="lg">Share a problem <Arrow /></Button>
+            <Button href="/contact?topic=join" variant="secondary" size="lg">Join the team</Button>
           </div>
-        </SectionReveal>
+        </div>
       </section>
-    </motion.div>
+    </>
   )
 }

@@ -34,3 +34,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local design tooling
+/.claude/
+/.playwright-mcp/
+/.impeccable/review/
+/.impeccable/questions/
+/.impeccable/hook.cache.json

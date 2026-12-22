@@ -2,179 +2,93 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --bg-primary: #060818;
-  --bg-secondary: #0a0a20;
-  --accent-cyan: #00d4ff;
-  --accent-purple: #8b5cf6;
-  --accent-blue: #3b82f6;
-  --accent-green: #10b981;
-  --text-primary: #f1f5f9;
-  --text-secondary: #94a3b8;
-  --glass-bg: rgba(8, 10, 30, 0.72);
-  --glass-border: rgba(120, 160, 255, 0.12);
-  --glow-cyan: rgba(0, 212, 255, 0.3);
-  --glow-purple: rgba(139, 92, 246, 0.3);
-}
-
-* {
-  box-sizing: border-box;
-  padding: 0;
-  margin: 0;
-}
-
 html {
+  background: #ffffff;
+  color: #0a0a0a;
   scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  scrollbar-color: #d4d4d8 transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
 }
 
 body {
-  background-color: var(--bg-primary);
-  color: var(--text-primary);
-  font-family: var(--font-inter), sans-serif;
-  overflow-x: hidden;
+  font-family: var(--font-geist), system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: 'ss01', 'cv11';
 }
 
-::selection {
-  background-color: rgba(0, 212, 255, 0.28);
-  color: #ffffff;
+::selection { background: #d6e4ff; color: #0a0a0a; }
+
+:focus-visible {
+  outline: 2px solid #1a6bf5;
+  outline-offset: 2px;
+  border-radius: 6px;
 }
 
-/* Custom scrollbar */
-::-webkit-scrollbar { width: 6px; }
-::-webkit-scrollbar-track { background: #040410; }
-::-webkit-scrollbar-thumb { background: rgba(0, 212, 255, 0.35); border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(0, 212, 255, 0.55); }
+a { text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+input, textarea, select { caret-color: #1a6bf5; }
 
-/* ── Gradient text ──────────────────────────────────────────────────────── */
-.gradient-text {
-  background: linear-gradient(135deg, #00d4ff 0%, #a78bfa 50%, #8b5cf6 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+.tnum { font-variant-numeric: tabular-nums; }
+
+/* Headings: Geist, tight but above the tracking floor */
+.h-display {
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+  text-wrap: balance;
 }
-
-.gradient-text-reverse {
-  background: linear-gradient(135deg, #8b5cf6 0%, #3b82f6 50%, #00d4ff 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+.h-section {
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  text-wrap: balance;
 }
 
-/* ── Glass card ─────────────────────────────────────────────────────────── */
-.glass {
-  background: rgba(6, 8, 28, 0.70);
-  backdrop-filter: blur(32px);
-  -webkit-backdrop-filter: blur(32px);
-  border: 1px solid rgba(100, 150, 255, 0.14);
+.measure { max-width: 64ch; }
+
+/* Inputs */
+.field {
+  width: 100%;
+  background: #ffffff;
+  border: 1px solid #d4d4d8;
+  border-radius: 10px;
+  padding: 0.7rem 0.9rem;
+  font: inherit;
+  font-size: 0.95rem;
+  color: #0a0a0a;
+  transition: border-color 150ms, box-shadow 150ms;
+}
+.field::placeholder { color: #71717a; }
+.field:hover { border-color: #a1a1aa; }
+.field:focus { outline: none; border-color: #1a6bf5; box-shadow: 0 0 0 3px rgba(26, 107, 245, 0.18); }
+.field[aria-invalid='true'] { border-color: #c42b1c; box-shadow: 0 0 0 3px rgba(196, 43, 28, 0.12); }
+
+/* Faint grid behind the hero */
+.grid-fade {
+  background-image:
+    linear-gradient(to right, rgba(10, 10, 10, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(10, 10, 10, 0.045) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 35%, #000 30%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 35%, #000 30%, transparent 75%);
 }
 
-.glass-hover {
-  transition: all 0.35s ease;
-}
-.glass-hover:hover {
-  background: rgba(10, 14, 40, 0.88);
-  border-color: rgba(0, 212, 255, 0.28);
-  box-shadow: 0 0 36px rgba(0, 212, 255, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  transform: translateY(-2px);
+@keyframes progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }
 
-/* ── Glow effects ───────────────────────────────────────────────────────── */
-.glow-cyan {
-  box-shadow: 0 0 24px rgba(0, 212, 255, 0.35), 0 0 70px rgba(0, 212, 255, 0.12);
-}
-
-.glow-purple {
-  box-shadow: 0 0 24px rgba(139, 92, 246, 0.35), 0 0 70px rgba(139, 92, 246, 0.12);
-}
-
-.text-glow-cyan {
-  text-shadow: 0 0 30px rgba(0, 212, 255, 0.7), 0 0 60px rgba(0, 212, 255, 0.35);
-}
-
-/* ── Laser lines ────────────────────────────────────────────────────────── */
-.laser-line {
-  position: absolute;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, #00d4ff, transparent);
-  animation: laser 6s linear infinite;
-}
-
-.laser-line-purple {
-  background: linear-gradient(90deg, transparent, #8b5cf6, transparent);
-  animation: laser 8s linear infinite reverse;
-}
-
-@keyframes laser {
-  0%   { transform: translateX(-100%); opacity: 0; }
-  10%  { opacity: 1; }
-  90%  { opacity: 1; }
-  100% { transform: translateX(100vw); opacity: 0; }
-}
-
-/* ── Noise overlay ──────────────────────────────────────────────────────── */
-.noise-overlay::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
-  pointer-events: none;
-  z-index: 1;
-  opacity: 0.35;
-}
-
-/* ── Input styles ───────────────────────────────────────────────────────── */
-.input-glass {
-  background: rgba(4, 5, 20, 0.88);
-  border: 1px solid rgba(100, 150, 255, 0.14);
-  color: #f1f5f9;
-  transition: all 0.3s ease;
-  outline: none;
-}
-.input-glass::placeholder { color: rgba(148, 163, 184, 0.4); }
-.input-glass:focus {
-  border-color: rgba(0, 212, 255, 0.5);
-  background: rgba(0, 14, 32, 0.90);
-  box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.10), 0 0 24px rgba(0, 212, 255, 0.08);
-}
-
-/* ── Hero background — vibrant multi-zone gradient ──────────────────────── */
-.hero-bg {
-  background:
-    radial-gradient(ellipse 130% 70% at 50%  -8%,  rgba(0, 212, 255, 0.28) 0%, transparent 55%),
-    radial-gradient(ellipse 75%  60% at 95%   55%,  rgba(139, 92, 246, 0.22) 0%, transparent 50%),
-    radial-gradient(ellipse 60%  50% at 0%    70%,  rgba(59, 130, 246, 0.16) 0%, transparent 55%),
-    radial-gradient(ellipse 50%  35% at 50%  105%,  rgba(139, 92, 246, 0.14) 0%, transparent 60%);
-}
-
-/* ── Section background variants ────────────────────────────────────────── */
-.section-bg-cyan {
-  background:
-    radial-gradient(ellipse 80% 55% at 50% 40%, rgba(0, 212, 255, 0.08) 0%, transparent 70%),
-    radial-gradient(ellipse 40% 30% at 80% 80%, rgba(59, 130, 246, 0.06) 0%, transparent 60%);
-}
-
-.section-bg-purple {
-  background:
-    radial-gradient(ellipse 80% 55% at 50% 60%, rgba(139, 92, 246, 0.10) 0%, transparent 70%),
-    radial-gradient(ellipse 40% 30% at 20% 20%, rgba(99, 102, 241, 0.07) 0%, transparent 60%);
-}
-
-.section-bg-alt {
-  background:
-    radial-gradient(ellipse 65% 45% at 50% 50%, rgba(99, 102, 241, 0.07) 0%, transparent 70%);
-}
-
-.section-bg-deep {
-  background:
-    radial-gradient(ellipse 90% 60% at 50% 50%, rgba(6, 10, 40, 0.85) 0%, transparent 80%),
-    radial-gradient(ellipse 60% 40% at 30% 30%, rgba(0, 212, 255, 0.06) 0%, transparent 60%),
-    radial-gradient(ellipse 50% 35% at 70% 70%, rgba(139, 92, 246, 0.08) 0%, transparent 55%);
-}
-
-/* ── Dot grid ───────────────────────────────────────────────────────────── */
-.dot-grid {
-  background-image: radial-gradient(rgba(100, 150, 255, 0.08) 1px, transparent 1px);
-  background-size: 40px 40px;
+@keyframes float-y {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
 }

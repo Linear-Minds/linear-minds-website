@@ -1,9 +1,10 @@
 'use client'
 
-import { useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { Button } from '@/components/ui/Button'
-import { cn } from '@/lib/utils'
+import { useEffect, useId, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
+import { Button, Arrow } from '@/components/ui/Button'
+import { Choice } from '@/components/ui/Choice'
+import { submitNetlifyForm } from '@/lib/netlifyForms'
 
 interface FormData {
   name: string
@@ -14,319 +15,184 @@ interface FormData {
   wouldUseApp: string
 }
 
-const initialForm: FormData = {
-  name: '',
-  contact: '',
-  problem: '',
-  affected: '',
-  currentSolution: '',
-  wouldUseApp: '',
-}
+const EMPTY: FormData = { name: '', contact: '', problem: '', affected: '', currentSolution: '', wouldUseApp: '' }
+const USE_OPTIONS = ['Yes, definitely', 'Maybe', 'Not sure']
 
-function InputField({
+function Field({
   label,
-  name,
-  value,
-  onChange,
-  placeholder,
-  required,
-  type = 'text',
+  htmlFor,
+  optional,
+  error,
+  hint,
+  children,
 }: {
   label: string
-  name: keyof FormData
-  value: string
-  onChange: (name: keyof FormData, value: string) => void
-  placeholder: string
-  required?: boolean
-  type?: string
+  htmlFor: string
+  optional?: boolean
+  error?: string | false
+  hint?: string
+  children: React.ReactNode
 }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <label className="text-sm font-medium text-[#94a3b8]">
+    <div>
+      <label htmlFor={htmlFor} className="mb-1.5 flex items-baseline justify-between text-[0.88rem] font-medium text-fg">
         {label}
-        {required && <span className="text-[#00d4ff] ml-1">*</span>}
+        {optional && <span className="text-[0.8rem] font-normal text-fg-muted">Optional</span>}
       </label>
-      <input
-        type={type}
-        value={value}
-        onChange={(e) => onChange(name, e.target.value)}
-        placeholder={placeholder}
-        required={required}
-        className={cn(
-          'input-glass w-full rounded-xl px-4 py-3 text-sm',
-          'placeholder:text-[rgba(148,163,184,0.4)]'
-        )}
-      />
+      {children}
+      {error ? (
+        <p className="mt-1.5 text-[0.84rem] text-danger">{error}</p>
+      ) : hint ? (
+        <p className="mt-1.5 text-[0.84rem] text-fg-muted">{hint}</p>
+      ) : null}
     </div>
   )
 }
 
-function TextareaField({
-  label,
-  name,
-  value,
-  onChange,
-  placeholder,
-  required,
-  rows = 3,
-}: {
-  label: string
-  name: keyof FormData
-  value: string
-  onChange: (name: keyof FormData, value: string) => void
-  placeholder: string
-  required?: boolean
-  rows?: number
-}) {
+function Received({ name }: { name: string }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <label className="text-sm font-medium text-[#94a3b8]">
-        {label}
-        {required && <span className="text-[#00d4ff] ml-1">*</span>}
-      </label>
-      <textarea
-        value={value}
-        onChange={(e) => onChange(name, e.target.value)}
-        placeholder={placeholder}
-        required={required}
-        rows={rows}
-        className={cn(
-          'input-glass w-full rounded-xl px-4 py-3 text-sm resize-none',
-          'placeholder:text-[rgba(148,163,184,0.4)]'
-        )}
-      />
-    </div>
-  )
-}
-
-function SuccessState() {
-  return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.8, y: 20 }}
-      animate={{ opacity: 1, scale: 1, y: 0 }}
-      transition={{ duration: 0.6, ease: [0.34, 1.56, 0.64, 1] }}
-      className="text-center py-12 px-8"
-    >
-      {/* Animated checkmark */}
-      <div className="relative mx-auto w-24 h-24 mb-8">
-        <motion.div
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          transition={{ delay: 0.2, duration: 0.5, ease: [0.34, 1.56, 0.64, 1] }}
-          className="w-24 h-24 rounded-full bg-gradient-to-br from-[rgba(0,212,255,0.15)] to-[rgba(139,92,246,0.15)] border-2 border-[rgba(0,212,255,0.4)] flex items-center justify-center shadow-[0_0_40px_rgba(0,212,255,0.2)]"
-        >
-          <motion.svg
-            initial={{ pathLength: 0 }}
-            animate={{ pathLength: 1 }}
-            transition={{ delay: 0.5, duration: 0.6, ease: 'easeOut' }}
-            className="w-10 h-10"
-            viewBox="0 0 40 40"
-            fill="none"
-          >
-            <motion.path
-              d="M8 20L16 28L32 12"
-              stroke="#00d4ff"
-              strokeWidth="3"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              initial={{ pathLength: 0 }}
-              animate={{ pathLength: 1 }}
-              transition={{ delay: 0.5, duration: 0.6, ease: 'easeOut' }}
-            />
-          </motion.svg>
-        </motion.div>
-
-        {/* Ripple rings */}
-        {[1, 2].map((i) => (
-          <motion.div
-            key={i}
-            className="absolute inset-0 rounded-full border border-[rgba(0,212,255,0.3)]"
-            initial={{ scale: 1, opacity: 0.6 }}
-            animate={{ scale: 1.8 + i * 0.4, opacity: 0 }}
-            transition={{
-              delay: 0.6 + i * 0.2,
-              duration: 1.2,
-              repeat: Infinity,
-              repeatDelay: 1,
-            }}
-          />
-        ))}
+    <div role="status" className="px-6 py-14 text-center md:px-10 md:py-16">
+      <div className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-brand-soft">
+        <svg viewBox="0 0 24 24" className="h-6 w-6 text-brand" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M5 12.5l4.5 4.5L19 7.5" />
+        </svg>
       </div>
-
-      <motion.h3
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.7 }}
-        className="font-heading font-bold text-2xl text-white mb-3"
-      >
-        We&apos;ve got your problem!
-      </motion.h3>
-
-      <motion.p
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.85 }}
-        className="text-[#94a3b8] leading-relaxed max-w-sm mx-auto mb-8"
-      >
-        Thank you for sharing. Our team will explore your problem and look into building a
-        simple mobile solution. You&apos;ll hear from us soon.
-      </motion.p>
-
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 1 }}
-      >
-        <Button href="/" variant="outline">
-          ← Back to Home
-        </Button>
-      </motion.div>
-    </motion.div>
+      <h2 className="h-section mt-6 text-[1.9rem]">Thanks{name ? `, ${name.split(' ')[0]}` : ''}. We’ve got it.</h2>
+      <p className="mx-auto mt-3 max-w-md leading-relaxed text-fg-muted">
+        Your problem has reached the Linear Minds team. We’ll look at who it affects and how a
+        simple app could help, and get back to you on the contact you gave us.
+      </p>
+      <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+        <Button href="/" variant="secondary">Back to home</Button>
+        <Button href="/about">About Linear Minds <Arrow /></Button>
+      </div>
+    </div>
   )
 }
 
 export function ProblemForm() {
-  const [form, setForm] = useState<FormData>(initialForm)
+  const params = useSearchParams()
+  const id = useId()
+  const [form, setForm] = useState<FormData>(EMPTY)
   const [submitted, setSubmitted] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState(false)
+  const [tried, setTried] = useState(false)
+  const [botField, setBotField] = useState('')
 
-  const handleChange = (name: keyof FormData, value: string) => {
-    setForm((prev) => ({ ...prev, [name]: value }))
+  // a problem typed into the home-page box arrives prefilled
+  useEffect(() => {
+    const p = params.get('problem')
+    if (p) setForm((f) => (f.problem ? f : { ...f, problem: p.slice(0, 2000) }))
+  }, [params])
+
+  const set = (k: keyof FormData, v: string) => setForm((f) => ({ ...f, [k]: v }))
+  const missing = {
+    problem: !form.problem.trim(),
+    wouldUseApp: !form.wouldUseApp,
+    name: !form.name.trim(),
+    contact: !form.contact.trim(),
   }
+  const bad = (k: keyof typeof missing) => tried && missing[k]
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setTried(true)
+    const first = (Object.keys(missing) as (keyof typeof missing)[]).find((k) => missing[k])
+    if (first) {
+      document.getElementById(`${id}-${first}`)?.focus()
+      return
+    }
     setLoading(true)
-    await new Promise((resolve) => setTimeout(resolve, 1200))
-    setLoading(false)
-    setSubmitted(true)
+    setError(false)
+    try {
+      await submitNetlifyForm('problem', { ...form }, botField)
+      setSubmitted(true)
+    } catch {
+      setError(true)
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
-    <div className="glass rounded-3xl border border-[rgba(255,255,255,0.08)] overflow-hidden shadow-[0_0_80px_rgba(0,212,255,0.06),0_0_160px_rgba(139,92,246,0.04)]">
-      {/* Card top glow bar */}
-      <div className="h-px bg-gradient-to-r from-transparent via-[rgba(0,212,255,0.5)] to-transparent" />
+    <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-lift">
+      {submitted ? (
+        <Received name={form.name} />
+      ) : (
+        <form onSubmit={handleSubmit} noValidate>
+          <p className="hidden" aria-hidden="true">
+            <label>
+              Leave this empty
+              <input name="bot-field" tabIndex={-1} autoComplete="off" value={botField} onChange={(e) => setBotField(e.target.value)} />
+            </label>
+          </p>
 
-      <AnimatePresence mode="wait">
-        {submitted ? (
-          <SuccessState key="success" />
-        ) : (
-          <motion.form
-            key="form"
-            onSubmit={handleSubmit}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0, y: -20 }}
-            transition={{ duration: 0.4 }}
-            className="p-6 md:p-10"
-          >
-            <div className="grid md:grid-cols-2 gap-5">
-              {/* Name */}
-              <InputField
-                label="Your Name"
-                name="name"
-                value={form.name}
-                onChange={handleChange}
-                placeholder="e.g. Arjun Sharma"
-                required
+          <div className="space-y-6 p-6 md:p-8">
+            <Field
+              label="What problem are you facing?"
+              htmlFor={`${id}-problem`}
+              error={bad('problem') && 'Tell us the problem. It’s the one thing we can’t work without.'}
+              hint="What happens, how often, and why it’s a pain."
+            >
+              <textarea
+                id={`${id}-problem`}
+                name="problem"
+                rows={5}
+                value={form.problem}
+                onChange={(e) => set('problem', e.target.value)}
+                placeholder="Describe the problem in your daily life, studies, work or community…"
+                aria-invalid={bad('problem') || undefined}
+                className="field resize-y"
               />
+            </Field>
 
-              {/* Contact */}
-              <InputField
-                label="Email or Phone"
-                name="contact"
-                value={form.contact}
-                onChange={handleChange}
-                placeholder="email@example.com or +91 98765..."
-                required
-              />
-
-              {/* Problem */}
-              <div className="md:col-span-2">
-                <TextareaField
-                  label="What problem are you facing?"
-                  name="problem"
-                  value={form.problem}
-                  onChange={handleChange}
-                  placeholder="Describe the problem in your daily life, studies, work, or society..."
-                  required
-                  rows={4}
-                />
-              </div>
-
-              {/* Affected */}
-              <TextareaField
-                label="Who is affected by this problem?"
-                name="affected"
-                value={form.affected}
-                onChange={handleChange}
-                placeholder="e.g. Students, small business owners, healthcare workers..."
-                rows={3}
-              />
-
-              {/* Current solution */}
-              <TextareaField
-                label="How are you solving it currently?"
-                name="currentSolution"
-                value={form.currentSolution}
-                onChange={handleChange}
-                placeholder="e.g. Using spreadsheets, manual processes, nothing at all..."
-                rows={3}
-              />
-
-              {/* Would use app */}
-              <div className="md:col-span-2">
-                <p className="text-sm font-medium text-[#94a3b8] mb-3">
-                  Would you use a mobile app for this?
-                  <span className="text-[#00d4ff] ml-1">*</span>
-                </p>
-                <div className="flex gap-3 flex-wrap">
-                  {['Yes, definitely!', 'Maybe', 'Not sure'].map((option) => (
-                    <button
-                      key={option}
-                      type="button"
-                      onClick={() => handleChange('wouldUseApp', option)}
-                      className={cn(
-                        'px-5 py-2.5 rounded-full text-sm font-medium border transition-all duration-200',
-                        form.wouldUseApp === option
-                          ? 'border-[rgba(0,212,255,0.6)] bg-[rgba(0,212,255,0.12)] text-[#00d4ff] shadow-[0_0_16px_rgba(0,212,255,0.15)]'
-                          : 'border-[rgba(255,255,255,0.1)] bg-[rgba(255,255,255,0.03)] text-[#64748b] hover:border-[rgba(255,255,255,0.2)] hover:text-white'
-                      )}
-                    >
-                      {option}
-                    </button>
-                  ))}
-                </div>
-              </div>
+            <div className="grid gap-6 md:grid-cols-2">
+              <Field label="Who does it affect?" htmlFor={`${id}-affected`} optional>
+                <input id={`${id}-affected`} name="affected" value={form.affected} onChange={(e) => set('affected', e.target.value)} placeholder="e.g. students, shop owners" className="field" />
+              </Field>
+              <Field label="How do people cope today?" htmlFor={`${id}-current`} optional>
+                <input id={`${id}-current`} name="currentSolution" value={form.currentSolution} onChange={(e) => set('currentSolution', e.target.value)} placeholder="e.g. a notebook, nothing at all" className="field" />
+              </Field>
             </div>
 
-            {/* Submit */}
-            <div className="mt-8 flex flex-col sm:flex-row items-start sm:items-center gap-4">
-              <Button
-                type="submit"
-                size="lg"
-                disabled={loading || !form.name || !form.contact || !form.problem || !form.wouldUseApp}
-              >
-                {loading ? (
-                  <span className="flex items-center gap-2">
-                    <motion.span
-                      animate={{ rotate: 360 }}
-                      transition={{ duration: 0.8, repeat: Infinity, ease: 'linear' }}
-                      className="block w-4 h-4 border-2 border-white/30 border-t-white rounded-full"
-                    />
-                    Submitting...
-                  </span>
-                ) : (
-                  'Submit Your Problem →'
-                )}
-              </Button>
-              <p className="text-[#475569] text-xs">
-                Your submission helps us build solutions that matter.
-              </p>
+            <fieldset>
+              <legend className="mb-2.5 text-[0.88rem] font-medium text-fg">Would you use a mobile app for this?</legend>
+              <div id={`${id}-wouldUseApp`} tabIndex={-1} className="flex flex-wrap gap-2 outline-none">
+                {USE_OPTIONS.map((o) => (
+                  <Choice key={o} name="wouldUseApp" value={o} checked={form.wouldUseApp === o} onChange={() => set('wouldUseApp', o)}>
+                    {o}
+                  </Choice>
+                ))}
+              </div>
+              {bad('wouldUseApp') && <p className="mt-1.5 text-[0.84rem] text-danger">Pick one, even if it’s “Not sure”.</p>}
+            </fieldset>
+
+            <div className="grid gap-6 border-t border-line pt-6 md:grid-cols-2">
+              <Field label="Your name" htmlFor={`${id}-name`} error={bad('name') && 'Add your name so we know who to reply to.'}>
+                <input id={`${id}-name`} name="name" autoComplete="name" value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="Arjun Sharma" aria-invalid={bad('name') || undefined} className="field" />
+              </Field>
+              <Field label="Email or phone" htmlFor={`${id}-contact`} error={bad('contact') && 'Add an email or phone number so we can reach you.'}>
+                <input id={`${id}-contact`} name="contact" autoComplete="email" value={form.contact} onChange={(e) => set('contact', e.target.value)} placeholder="you@example.com" aria-invalid={bad('contact') || undefined} className="field" />
+              </Field>
             </div>
-          </motion.form>
-        )}
-      </AnimatePresence>
+          </div>
+
+          <div className="flex flex-col gap-4 border-t border-line bg-canvas-subtle px-6 py-5 sm:flex-row sm:items-center sm:justify-between md:px-8">
+            <p className="max-w-sm text-[0.84rem] text-fg-muted">We only use your contact details to reply about this problem.</p>
+            <Button type="submit" disabled={loading} className="shrink-0">
+              {loading ? 'Sending…' : 'Submit problem'}
+              {!loading && <Arrow />}
+            </Button>
+          </div>
+          {error && (
+            <p role="alert" className="border-t border-[#f3c7c2] bg-[#fdf2f1] px-6 py-4 text-[0.9rem] text-fg md:px-8">
+              Your problem wasn’t sent. Check your connection and try again, or email it to{' '}
+              <a href="mailto:info@linearminds.in" className="font-medium underline">info@linearminds.in</a>.
+            </p>
+          )}
+        </form>
+      )}
     </div>
   )
 }
